@@ -3,7 +3,7 @@ import { BACKGROUNDS } from './game/backgrounds'
 import { drawBackground, type BgState } from './game/backgroundAnimations'
 import { subscribeBackgroundFrame } from './game/backgroundTicker'
 
-export default function BackgroundLayer({ backgroundId, paused = false }: { backgroundId: string; paused?: boolean }): JSX.Element | null {
+export default function BackgroundLayer({ backgroundId, paused = false, lowPower = false }: { backgroundId: string; paused?: boolean; lowPower?: boolean }): JSX.Element | null {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stateRef = useRef<BgState>({})
   const mouseRef = useRef<{ x: number; y: number } | null>(null)
@@ -26,7 +26,7 @@ export default function BackgroundLayer({ backgroundId, paused = false }: { back
     if (!ctx) return
 
     const resize = (): void => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      const dpr = lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.floor(window.innerWidth * dpr)
       canvas.height = Math.floor(window.innerHeight * dpr)
       canvas.style.width = `${window.innerWidth}px`
@@ -68,7 +68,7 @@ export default function BackgroundLayer({ backgroundId, paused = false }: { back
     }
 
     // El fondo no necesita 60fps: se dibuja a ~30fps para aligerar la página.
-    const FRAME = 1 / 30
+    const FRAME = lowPower ? 1 / 24 : 1 / 30
     let acc = 0
     const unsubscribe = subscribeBackgroundFrame((dt, t) => {
       acc += dt
@@ -86,7 +86,7 @@ export default function BackgroundLayer({ backgroundId, paused = false }: { back
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('click', onClick)
     }
-  }, [backgroundId, paused])
+  }, [backgroundId, paused, lowPower])
 
   return (
     <canvas

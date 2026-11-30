@@ -5,13 +5,15 @@ import { canStillEvolve, HOLDABLE_ITEMS, HOLDABLE_ITEM_NAMES, POKEBALLS, POKEBAL
 import { GYM_BADGES, MEGA_CAPABLE_IDS, MEGA_FORM_IDS, MEGA_SPRITE_OVERRIDES, GMAX_CAPABLE_IDS, GMAX_FORM_IDS, PRIMAL_CAPABLE_IDS, PRIMAL_FORM_IDS, ORIGIN_CAPABLE_IDS, ORIGIN_FORM_IDS } from './game/forms'
 import { ACHIEVEMENTS, SYNERGIES, RANDOM_EVENTS, THEMES, REDESIGNS } from './game/runContent'
 import { metaShopItemMatches, META_SHOP_ITEMS, type MetaShopItem } from './game/metaShop'
+import { hasHardwareAcceleration } from './game/performance'
+import { GuidedTutorial } from './components/GuidedTutorial'
+import { GUIDED_TUTORIAL_TIPS } from './game/guidedTutorial'
 import { TYPE_COLORS, typeIconUrl, TRAINER_TYPES, GYM_LEADERS, type PokedexEntry } from './game/typeData'
 import { nodeTypeLabel, buildOriginalStageRoute, generateCoopRouteSegment, NODE_EMOJIS, NODE_TYPE_COLORS, type FossilOption, type DaycareEgg, FOSSIL_REVIVALS, speculatorTypeMultiplier, speculatorPrice, getNodeMapLayout, nearestBranchNodes, getBranchMapLayout, trainerTeamSize, trainerMaxSize, trainerMemberLevelOffset, getFirstHealthyIndex, softenFirstBattleEnemy, difficultyLabel, generations, generationRegions, maxTeamSize } from './game/nodeConfig'
 import './App.css'
 import { applyDamage, applyNoEvolutionBuff, healPokemon, randomFrom, scalePokemonForNode, balanceWildPokemonToTeam, startRun, generateBossRushRoute, ALL_TYPES, createSeededRandom, getDailyConfig, RUN_MODIFIERS } from './game/engine'
 import { playHover, playClick, playSelect, playHit, playEvolution, playCapture, playPerfectCapture, playEquip, playPurchase, playError, playCoin, playSlotMachine, playAchievement, playBadgeFanfare, startMenuMusic, startBattleMusic, playVictoryFanfare, playDefeatMusic, setVolume, getVolume, setSfxVolume, getSfxVolume, setMenuMusicTrack, setBattleMusicTrack, stopMusic, unlockAudio, isMusicMuted, setMusicMuted } from './game/sound'
 import { DUNGEON_STORAGE_KEY } from './dungeon/data'
-import { POKEST_STORAGE_KEY } from './pokest/data'
 import {
   getBalancedPokemonByGeneration,
   getRandomStarterByGeneration,
@@ -62,7 +64,6 @@ import { t, getLanguage, setLanguage as setI18nLanguage, achName, achDesc, runMo
 
 // Pantallas pesadas cargadas bajo demanda para aligerar el bundle inicial.
 const DungeonMode = lazy(() => import('./dungeon/DungeonMode').then(m => ({ default: m.DungeonMode })))
-const PokestDungeon = lazy(() => import('./pokest/PokestDungeon').then(m => ({ default: m.PokestDungeon })))
 const CasinoMinigame = lazy(() => import('./minigames/CasinoMinigame'))
 const MinigamePractice = lazy(() => import('./minigames/MinigamePractice'))
 
@@ -74,7 +75,17 @@ function LazyLoadingPanel({ label }: { label: string }) {
   )
 }
 
-type Screen = 'setup' | 'route' | 'battle' | 'shop' | 'spin' | 'pokeRand' | 'move' | 'mega' | 'gmax' | 'primal' | 'trade' | 'blackmarket' | 'speculator' | 'safari' | 'orchard' | 'fossil' | 'fishing' | 'mine' | 'daycare' | 'weather' | 'mirror' | 'ranch' | 'double' | 'casino' | 'victory' | 'defeat' | 'coliseum_select' | 'pvp' | 'dungeon' | 'pokest'
+type Screen = 'setup' | 'route' | 'battle' | 'shop' | 'spin' | 'pokeRand' | 'move' | 'mega' | 'gmax' | 'primal' | 'trade' | 'blackmarket' | 'speculator' | 'safari' | 'orchard' | 'fossil' | 'fishing' | 'mine' | 'daycare' | 'weather' | 'mirror' | 'ranch' | 'double' | 'casino' | 'victory' | 'defeat' | 'coliseum_select' | 'pvp' | 'dungeon'
+
+const EMPTY_RUN_CHALLENGES: RunChallenges = {
+  noShops: false, noRests: false, allShiny: false, allTeamRocket: false,
+  nuzlocke: false, soloStarter: false, fixedTeam: false, noEvolution: false,
+  noItems: false, restrictedMoves: false, firstStrike: false, fixedLevel: false,
+  noCrits: false, typeRandomizer: false, noPurchasing: false, blindRoute: false,
+  bossRush: false, speedrun: false, noMoney: false, doubleModifiers: false,
+  scalingEnemies: false, noHealing: false, ironman: false, totalRandomizer: false,
+  nuzlockeHardcore: false, challengeGauntlet: false, egglocke: false,
+}
 
 // Historial local de partidas finalizadas (victorias/derrotas). Solo se
 // registran runs que terminan de verdad: no se cuentan reinicios ni abandonos.
@@ -484,7 +495,7 @@ function drawStarSprite(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
   ctx.restore()
 }
 
-function TopbarCanvas({ paused = false }: { paused?: boolean }) {
+function TopbarCanvas({ paused = false, lowPower = false }: { paused?: boolean; lowPower?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -508,7 +519,7 @@ function TopbarCanvas({ paused = false }: { paused?: boolean }) {
 
     const resize = (): void => {
       const rect = canvas.getBoundingClientRect()
-      const dpr = window.devicePixelRatio || 1
+      const dpr = lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
       const w = Math.max(1, Math.floor(rect.width * dpr))
       const h = Math.max(1, Math.floor(rect.height * dpr))
       if (canvas.width !== w || canvas.height !== h) {
@@ -528,7 +539,7 @@ function TopbarCanvas({ paused = false }: { paused?: boolean }) {
       last = now
       acc += dt
       // La decoración de la barra superior no necesita 60 fps.
-      if (acc < 1 / 30) { raf = requestAnimationFrame(loop); return }
+      if (acc < (lowPower ? 1 / 24 : 1 / 30)) { raf = requestAnimationFrame(loop); return }
       acc = 0
       const t = now / 1000
       ctx.clearRect(0, 0, w, h)
@@ -565,7 +576,7 @@ function TopbarCanvas({ paused = false }: { paused?: boolean }) {
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [paused])
+  }, [paused, lowPower])
 
   return <canvas ref={canvasRef} className="topbar-canvas" />
 }
@@ -923,17 +934,23 @@ function getEffectiveStats(pokemon: Pokemon): { attack: number; defense: number;
   }
 }
 
-function groupInventory(items: string[]): Array<{ name: string; count: number; description: string }> {
+function groupInventory(items: string[], language: Language): Array<{ name: string; count: number; description: string }> {
   const counts = new Map<string, number>()
   for (const item of items) {
     counts.set(item, (counts.get(item) ?? 0) + 1)
   }
+  const en = language === 'en'
 
-  return [...counts.entries()].map(([name, count]) => ({
-    name,
-    count,
-    description: itemDesc(name) !== name ? itemDesc(name) : (itemDescriptions[name] ?? 'No effect description available.')
-  }))
+  return [...counts.entries()].map(([name, count]) => {
+    const translated = itemDesc(name)
+    return {
+      name,
+      count,
+      description: translated !== name
+        ? translated
+        : (en ? 'No effect description available.' : (itemDescriptions[name] ?? 'No hay descripción disponible.')),
+    }
+  })
 }
 
 // Calcula el tamaño de equipo de TeamR/Rival. En rutas finitas escala con el
@@ -1080,6 +1097,7 @@ function MainApp() {
   })
   // Modo de bajo rendimiento: si el dispositivo no mantiene ~40 fps, se pausan
   // las animaciones decorativas de los canvas (el juego sigue igual).
+  const noHardwareAcceleration = useMemo(() => !hasHardwareAcceleration(), [])
   const [lowPerformance, setLowPerformance] = useState<boolean>(() => {
     try { return localStorage.getItem('pokerand_low_performance') === '1' } catch { return false }
   })
@@ -1328,6 +1346,9 @@ function MainApp() {
   const [showOptions, setShowOptions] = useState<boolean>(false)
   const [showRestartConfirm, setShowRestartConfirm] = useState<boolean>(false)
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false)
+  const [guidedTutorialActive, setGuidedTutorialActive] = useState<boolean>(false)
+  const [guidedTutorialVisited, setGuidedTutorialVisited] = useState<Array<'battle' | 'rest' | 'shop'>>([])
+  const [tutorialStartPending, setTutorialStartPending] = useState<boolean>(false)
   const [showChangelog, setShowChangelog] = useState<boolean>(false)
   const [seenChangelogVersion, setSeenChangelogVersion] = useState<string>(() => {
     try { return localStorage.getItem('pokerand_seen_changelog') ?? '' } catch { return '' }
@@ -1602,6 +1623,8 @@ function MainApp() {
   const routeSeedRef = useRef('')
   const routeRandRef = useRef<() => number>(() => Math.random())
   const teamRef = useRef<Pokemon[]>([])
+  const tutorialStartRef = useRef(false)
+  const tutorialModeRef = useRef(false)
   const daycareEggRef = useRef<DaycareEgg | null>(null)
   useEffect(() => { teamRef.current = team; daycareEggRef.current = daycareEgg }, [team, daycareEgg])
 
@@ -1658,7 +1681,7 @@ function MainApp() {
     const timer = window.setTimeout(() => setStageNotice(null), 2400)
     return () => window.clearTimeout(timer)
   }, [stageNotice])
-  const inventoryEntries = useMemo(() => groupInventory(inventory), [inventory])
+  const inventoryEntries = useMemo(() => groupInventory(inventory, language), [inventory, language])
   const inventoryOrderRef = useRef<string[]>([])
   const inventorySlotEntries = useMemo(() => {
     const entriesByName = new Map(inventoryEntries.map((entry) => [entry.name, entry]))
@@ -1689,11 +1712,50 @@ function MainApp() {
 
   useEffect(() => { startMenuMusic() }, [])
 
+  // Arranca la partida del tutorial cuando el estado ya está en Fácil/Gen 1.
+  useEffect(() => {
+    if (!tutorialStartPending) return
+    setTutorialStartPending(false)
+    void (async () => {
+      try {
+        await startNewRun()
+        setModifier(null)
+        setModifier2(null)
+        setGuidedTutorialVisited([])
+        setGuidedTutorialActive(true)
+      } finally {
+        tutorialStartRef.current = false
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorialStartPending])
+
+  // Si la partida de práctica termina, cerramos el tutorial.
+  useEffect(() => {
+    if (guidedTutorialActive && (screen === 'victory' || screen === 'defeat')) {
+      finishGuidedTutorial()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, guidedTutorialActive])
+
+  // El tutorial avanza según las pantallas que va visitando el jugador.
+  useEffect(() => {
+    if (!guidedTutorialActive) return
+    const visited = screen === 'battle'
+      ? 'battle' as const
+      : screen === 'shop'
+        ? 'shop' as const
+        : screen === 'route' && currentNode?.type === 'rest'
+          ? 'rest' as const
+          : null
+    if (!visited) return
+    setGuidedTutorialVisited(prev => prev.includes(visited) ? prev : [...prev, visited])
+  }, [screen, guidedTutorialActive, currentNode?.type])
+
   // Precarga diferida de las pantallas pesadas para no bloquear el primer render.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void import('./dungeon/DungeonMode')
-      void import('./pokest/PokestDungeon')
       void import('./minigames/CasinoMinigame')
       void import('./minigames/MinigamePractice')
     }, 1500)
@@ -1848,14 +1910,13 @@ function MainApp() {
   useEffect(() => {
     const root = document.documentElement
     root.setAttribute('data-reduce-animations', String(accessibility.reduceAnimations))
-    root.setAttribute('data-low-performance', String(lowPerformance))
     root.setAttribute('data-high-contrast', String(accessibility.highContrast))
     root.setAttribute('data-colorblind', String(accessibility.colorBlind))
     root.setAttribute('data-readable-font', String(accessibility.readableFont))
     root.setAttribute('data-battle-speed', String(accessibility.battleSpeed))
     root.style.fontSize = `${Math.max(85, Math.min(130, accessibility.textScale))}%`
     localStorage.setItem('pokerand_accessibility', JSON.stringify(accessibility))
-  }, [accessibility, lowPerformance])
+  }, [accessibility])
 
   // Código secreto: escribir "adminsub" abre el modal de contraseña del modo secreto.
   useEffect(() => {
@@ -2355,6 +2416,7 @@ function MainApp() {
   }
 
   function registerInPokedex(pokemon: Pokemon): void {
+    if (tutorialModeRef.current) return
     // Logro Familia Eevee: acumula las evoluciones de Eevee obtenidas en la run.
     if (EEVEE_EVOLUTIONS.includes(Number(pokemon.id))) {
       eeveeEvolutionsRef.current.add(Number(pokemon.id))
@@ -2449,6 +2511,7 @@ function MainApp() {
   }, [pokedex, checkGenerationDexCompletion])
 
   function seenInPokedex(pokemon: Pokemon): void {
+    if (tutorialModeRef.current) return
     setPokedex((prev) => {
       let pokemonId = Number(pokemon.id)
 
@@ -2499,6 +2562,7 @@ function MainApp() {
   }
 
   function persistRecord(nextWins: number, nextLosses: number): void {
+    if (tutorialModeRef.current) return
     localStorage.setItem('pokerand_wins', String(nextWins))
     localStorage.setItem('pokerand_losses', String(nextLosses))
     setRecord({ wins: nextWins, losses: nextLosses })
@@ -2506,6 +2570,7 @@ function MainApp() {
 
   // Registra una partida finalizada (victoria o derrota real) en el historial.
   function recordFinishedRun(result: 'win' | 'loss', finalTeam: Pokemon[]): void {
+    if (tutorialModeRef.current) return
     const duration = Math.max(0, Math.round((Date.now() - runStartTimeRef.current) / 1000))
     const challenges = (Object.keys(runChallenges) as Array<keyof RunChallenges>)
       .filter((k) => runChallenges[k])
@@ -2525,6 +2590,7 @@ function MainApp() {
   }
 
   function unlockAchievement(id: string): void {
+    if (tutorialModeRef.current) return
     const achievement = ACHIEVEMENTS.find(a => a.id === id)
     setAchievements(prev => {
       if (prev[id]?.unlocked) return prev
@@ -2737,6 +2803,7 @@ function MainApp() {
   }, [pokedex])
 
   function awardPokeCoins(amount: number, reason: string): void {
+    if (tutorialModeRef.current) return
     setMetaProgression(prev => {
       const updated = { ...prev, pokeCoins: prev.pokeCoins + amount }
       localStorage.setItem('pokerand_meta', JSON.stringify(updated))
@@ -3076,6 +3143,26 @@ function MainApp() {
     return idx
   }
 
+  function startGuidedTutorial(): void {
+    if (screen !== 'setup' || isLoading) return
+    playClick()
+    tutorialStartRef.current = true
+    tutorialModeRef.current = true
+    setGeneration(1)
+    setDifficulty('easy')
+    setRunChallenges({ ...EMPTY_RUN_CHALLENGES })
+    setGuidedTutorialVisited([])
+    setTutorialStartPending(true)
+  }
+
+  function finishGuidedTutorial(): void {
+    playClick()
+    // La partida de práctica sigue siendo tutorial: no da recompensas
+    // permanentes aunque se cierren los tooltips.
+    setGuidedTutorialActive(false)
+    try { localStorage.setItem('pokerand_guided_tutorial_seen', '1') } catch {}
+  }
+
   function handleStartRunClick(): void {
     playClick()
     if (coopMode) {
@@ -3112,9 +3199,15 @@ function MainApp() {
   }
 
   async function startNewRun(sameRoute = false): Promise<void> {
+    const tutorialStart = tutorialStartRef.current
+    if (!tutorialStart) {
+      tutorialModeRef.current = false
+      setGuidedTutorialActive(false)
+      setGuidedTutorialVisited([])
+    }
     const dailyCfg = isDailyRunRef.current ? getDailyConfig(dailySeed, [1, 2, 3, 4, 5, 6, 7, 8, 9]) : null
-    const effectiveGen = coopModeRef.current ? (coopGenRef.current || generation) : (dailyCfg ? dailyCfg.generation : generation)
-    const effectiveDifficulty = coopModeRef.current ? (coopDiffRef.current || 'medium') : (dailyCfg ? dailyCfg.difficulty : difficulty)
+    const effectiveGen = tutorialStart ? 1 : (coopModeRef.current ? (coopGenRef.current || generation) : (dailyCfg ? dailyCfg.generation : generation))
+    const effectiveDifficulty = tutorialStart ? 'easy' : (coopModeRef.current ? (coopDiffRef.current || 'medium') : (dailyCfg ? dailyCfg.difficulty : difficulty))
     // El Desafío Diario tiene su propia dificultad (no la del menú): se aplica
     // durante la run y se restaura al volver al menú.
     if (isDailyRunRef.current && dailyCfg) {
@@ -3174,14 +3267,15 @@ function MainApp() {
     setApiError('')
 
     try {
-      const targetGen = coopModeRef.current ? (coopGenRef.current || getEffectiveGen()) : (dailyCfg ? effectiveGen : getEffectiveGen())
+      const targetGen = tutorialStart ? 1 : (coopModeRef.current ? (coopGenRef.current || getEffectiveGen()) : (dailyCfg ? effectiveGen : getEffectiveGen()))
       setCurrentRunGen(targetGen)
       // Precarga en segundo plano las especies y legendarios de la generación:
       // así el primer enemigo no tarda en aparecer al entrar en un nodo.
       preloadGeneration(targetGen)
 
       // Handle challengeGauntlet: randomly pick 3 challenges
-      let activeChallenges = { ...runChallenges }
+      let activeChallenges = tutorialStart ? { ...EMPTY_RUN_CHALLENGES } : { ...runChallenges }
+      if (tutorialStart) setRunChallenges(activeChallenges)
       if (activeChallenges.challengeGauntlet) {
         const allChallengeKeys: Array<keyof RunChallenges> = [
           'noShops', 'noRests', 'allShiny', 'allTeamRocket', 'nuzlocke',
@@ -3578,7 +3672,17 @@ function MainApp() {
       setRanchConfirm(null)
       setRanchResult(null)
       setModifier(effectiveDifficulty === 'original' ? null : run.modifier)
-      setRoute(customRoute)
+      if (tutorialStart) {
+        setRoute([
+          { id: 9101, type: 'battle', label: 'Tutorial · Combate', done: false },
+          { id: 9102, type: 'shop', label: 'Tutorial · Tienda', done: false },
+          { id: 9103, type: 'rest', label: 'Tutorial · Descanso', done: false },
+          { id: 9104, type: 'battle', label: 'Tutorial · Combate', done: false },
+          { id: 9105, type: 'boss', label: 'Tutorial · Jefe', done: false },
+        ])
+      } else {
+        setRoute(customRoute)
+      }
       setRouteIndex(0)
       setBadges([])
       setCurrentStage(1)
@@ -3687,6 +3791,7 @@ function MainApp() {
   }
 
   function unlockDifficultyBadge(): void {
+    if (tutorialModeRef.current) return
     if (difficulty !== 'easy' && difficulty !== 'medium' && difficulty !== 'hard') return
     const genPlayed = currentRunGen
     const isMediumOrHard = difficulty === 'medium' || difficulty === 'hard'
@@ -3807,12 +3912,14 @@ function MainApp() {
     const hasActiveChallenge = activeChallengeCount > 0
     const baseCoins = difficulty === 'easy' ? 10 : difficulty === 'hard' ? 20 : 15
 
-    setMetaProgression(prev => {
-      const coins = baseCoins + (hasActiveChallenge ? 15 : 0)
-      const updated = { ...prev, totalRuns: prev.totalRuns + 1, totalWins: prev.totalWins + 1, bestStreak: Math.max(prev.bestStreak, newStreak), pokeCoins: prev.pokeCoins + coins }
-      localStorage.setItem('pokerand_meta', JSON.stringify(updated))
-      return updated
-    })
+    if (!tutorialModeRef.current) {
+      setMetaProgression(prev => {
+        const coins = baseCoins + (hasActiveChallenge ? 15 : 0)
+        const updated = { ...prev, totalRuns: prev.totalRuns + 1, totalWins: prev.totalWins + 1, bestStreak: Math.max(prev.bestStreak, newStreak), pokeCoins: prev.pokeCoins + coins }
+        localStorage.setItem('pokerand_meta', JSON.stringify(updated))
+        return updated
+      })
+    }
     awardPokeCoins(baseCoins, `¡Victoria! (${difficulty === 'easy' ? 'Fácil' : difficulty === 'hard' ? 'Difícil' : 'Medio'})`)
     if (currentNode && currentNode.id >= 1000 && currentNode.id < 2000) {
       awardPokeCoins(15, '🏆 Victoria en la Liga Pokémon')
@@ -10757,6 +10864,10 @@ function MainApp() {
   }
 
   function resetToSetup(): void {
+    tutorialModeRef.current = false
+    setGuidedTutorialActive(false)
+    setGuidedTutorialVisited([])
+    setTutorialStartPending(false)
     // Si venimos de COLISEUM, restaura los desafíos que tenía el jugador antes
     // de que el modo los forzara (Nivel Fijo etc.), para que no se hereden en
     // otras partidas.
@@ -10980,7 +11091,7 @@ function MainApp() {
   }
 
   return (
-    <main className={`app-shell${screen === 'dungeon' ? ' app-shell--dungeon' : ''}${screen === 'pokest' ? ' app-shell--pokest' : ''}`}>
+    <main className={`app-shell${screen === 'dungeon' ? ' app-shell--dungeon' : ''}`}>
       {showIntro && (
         <div
           className={`pokerand-intro${introLeaving ? ' is-leaving' : ''}`}
@@ -11012,10 +11123,10 @@ function MainApp() {
           </div>
         </div>
       )}
-      {screen !== 'dungeon' && screen !== 'pokest' && <BackgroundLayer backgroundId={metaProgression.activeBackground} paused={accessibility.reduceAnimations || lowPerformance} />}
-      {screen !== 'dungeon' && screen !== 'pokest' && (
-      <header className="topbar">
-        <TopbarCanvas paused={accessibility.reduceAnimations || lowPerformance} />
+      {screen !== 'dungeon' && <BackgroundLayer backgroundId={metaProgression.activeBackground} paused={accessibility.reduceAnimations} lowPower={lowPerformance || noHardwareAcceleration} />}
+      {screen !== 'dungeon' && (
+      <header className="topbar" data-tutorial="topbar">
+        <TopbarCanvas paused={accessibility.reduceAnimations} lowPower={lowPerformance || noHardwareAcceleration} />
         <div className="left-toolbar">
           <button
             className="tiny-btn"
@@ -11161,12 +11272,21 @@ function MainApp() {
         </Suspense>
       )}
 
-      {screen === 'pokest' && createPortal(
-        <Suspense fallback={<LazyLoadingPanel label={language === 'en' ? 'Loading...' : 'Cargando...'} />}>
-          <PokestDungeon language={language} onExit={() => setScreen('setup')} />
-        </Suspense>,
-        document.body,
-      )}
+      {guidedTutorialActive && (() => {
+        const allVisited = guidedTutorialVisited.includes('battle') && guidedTutorialVisited.includes('rest') && guidedTutorialVisited.includes('shop')
+        const isRestNode = screen === 'route' && currentNode?.type === 'rest'
+        const isFinal = allVisited && screen === 'route'
+        const tip = isFinal
+          ? GUIDED_TUTORIAL_TIPS.final
+          : screen === 'battle'
+            ? GUIDED_TUTORIAL_TIPS.battle
+            : screen === 'shop'
+              ? GUIDED_TUTORIAL_TIPS.shop
+              : isRestNode
+                ? GUIDED_TUTORIAL_TIPS.rest
+                : GUIDED_TUTORIAL_TIPS.route
+        return <GuidedTutorial tip={tip} language={language} isFinal={isFinal} onFinish={finishGuidedTutorial} />
+      })()}
 
       {/* Modal Revive: selección de objetivo */}
       {reviveModal && (
@@ -12362,7 +12482,7 @@ function MainApp() {
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <button className="tiny-btn" type="button" onClick={() => {
                   const data: Record<string, string> = {}
-                  const keys = ['pokerand_progression', 'pokerand_pokedex', 'pokerand_wins', 'pokerand_losses', 'pokerand_streak', 'pokerand_best_streak', 'pokerand_achievements', 'pokerand_meta', DUNGEON_STORAGE_KEY, POKEST_STORAGE_KEY]
+                  const keys = ['pokerand_progression', 'pokerand_pokedex', 'pokerand_wins', 'pokerand_losses', 'pokerand_streak', 'pokerand_best_streak', 'pokerand_achievements', 'pokerand_meta', DUNGEON_STORAGE_KEY]
                   for (const k of keys) {
                     const v = localStorage.getItem(k)
                     if (v) data[k] = v
@@ -12879,6 +12999,9 @@ function MainApp() {
                 <button className="tiny-btn" type="button" onClick={() => { playClick(); setShowMetaShop(true) }}>
                   🪙 {t('setup.metaShop')} ({metaProgression.pokeCoins} 🪙)
                 </button>
+                <button className="tiny-btn setup-tutorial" type="button" onClick={startGuidedTutorial} onMouseEnter={playHover} title={language === 'en' ? 'Practice run. No PokéCoins or achievements.' : 'Partida de práctica. No otorga PokéCoins ni logros.'} style={{ borderColor: '#60a5fa', color: '#93c5fd' }}>
+                  🎓 {language === 'en' ? 'Guided tutorial' : 'Tutorial guiado'}
+                </button>
                 <button
                   className="tiny-btn setup-dungeon"
                   type="button"
@@ -12887,14 +13010,6 @@ function MainApp() {
                   style={{ borderColor: '#df3b2f', color: '#ff8a7e' }}
                 >
                   🔷 {language === 'en' ? 'Mystery Dungeon' : 'Mazmorra Misteriosa'}
-                </button>
-                <button
-                  className="tiny-btn setup-pokest"
-                  type="button"
-                  onClick={() => { playClick(); setScreen('pokest') }}
-                  onMouseEnter={playHover}
-                >
-                  ⚔️ Pokest Dungeon
                 </button>
               </div>
             </div>
@@ -13547,7 +13662,7 @@ function MainApp() {
 
       {(screen === 'route' || screen === 'battle' || screen === 'shop' || screen === 'spin' || screen === 'pokeRand' || screen === 'move' || screen === 'mega' || screen === 'gmax' || screen === 'primal' || screen === 'trade' || screen === 'blackmarket' || screen === 'speculator' || screen === 'safari' || screen === 'orchard' || screen === 'fossil' || screen === 'fishing' || screen === 'mine' || screen === 'daycare' || screen === 'weather' || screen === 'mirror' || screen === 'ranch' || screen === 'double' || screen === 'casino') && activePokemon && (
         <section className="roulette-layout">
-          <article className="panel trainer-panel">
+          <article className="panel trainer-panel" data-tutorial="team">
             <p className="muted small-tag">{t('route.trainer')}</p>
             <div style={{ position: 'relative', display: 'block', width: 'fit-content', margin: '0 auto' }}>
               <ThemedTooltip content={<PokemonMetaTooltip p={activePokemon} />}>
@@ -13834,7 +13949,7 @@ function MainApp() {
             )}
           </article>
 
-          <article className="panel center-panel">
+          <article className="panel center-panel" data-tutorial="route">
             <h2>
               {difficulty === 'infinite' ? `${t('route.route')} #${route.length}` : `${t('route.route')} (${routeIndex + 1}/${route.length})`}
               {runChallenges.speedrun && screen === 'battle' && (
@@ -14109,7 +14224,7 @@ function MainApp() {
             </div>
 
             {screen === 'shop' && (
-              <div className="action-block shop-block" style={{ marginTop: '1rem' }}>
+              <div className="action-block shop-block" data-tutorial="shop" style={{ marginTop: '1rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                   <h3 style={{ margin: 0, color: '#ffcb05' }}>{t('shop.mart')}</h3>
                   <span style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#7ceb95' }}>
@@ -15769,7 +15884,7 @@ function MainApp() {
             )}
 
             {screen === 'battle' && enemy && (
-              <div className="action-block">
+              <div className="action-block" data-tutorial="battle-actions">
                 {isTrainerBattle ? (
                   <div style={{ marginBottom: '0.75rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
@@ -15994,7 +16109,7 @@ function MainApp() {
             {apiError && <p className="error-line">{apiError}</p>}
           </article>
 
-          <article className="panel items-panel">
+          <article className="panel items-panel" data-tutorial="inventory">
             <h2>{t('route.items')}</h2>
             <div className="items-grid">
               {inventorySlotEntries.length > 0 ? (
@@ -17455,7 +17570,7 @@ function MainApp() {
       {showHelpModal && (
         <div className="modal-backdrop" onClick={() => setShowHelpModal(false)}>
           <div className="panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '620px', maxHeight: '86vh', overflow: 'auto', padding: '1.5rem', animation: 'casinoSlideUp 0.35s ease' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
               <h2 style={{ margin: 0, color: '#ffcb05' }}>❓ {t('help.title')} <span style={{ fontSize: '0.7rem', color: '#7d7ab5', fontWeight: 'normal' }}>{t('help.version')}</span></h2>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <button className="tiny-btn" type="button" onClick={openChangelog} title={t('changelog.title')} style={{ position: 'relative' }}>
@@ -17805,7 +17920,7 @@ function MainApp() {
                           <span style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.5))' }}>{bg.icon}</span>
                         </div>
                       ) : (
-                        <BackgroundPreview backgroundId={bg.id} height={52} />
+                        <BackgroundPreview backgroundId={bg.id} height={52} lowPower={lowPerformance || noHardwareAcceleration} reduced={accessibility.reduceAnimations} />
                       )}
                     </div>
                     <div style={{ color: '#f3f1ff', fontWeight: 'bold', fontSize: '0.85rem' }}>{bgName(bg.id)}</div>
@@ -18360,7 +18475,7 @@ function MainApp() {
         </>
       )}
 
-      {screen !== 'dungeon' && screen !== 'pokest' && (
+      {screen !== 'dungeon' && (
         <footer className="site-footer" aria-label={t('credits.title')}>
           <div className="site-footer-head">
             <h2>◈ {t('credits.title')}</h2>

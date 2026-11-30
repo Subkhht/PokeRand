@@ -648,13 +648,13 @@ const DICT: Record<string, Entry> = {
   'restart.title': { es: '¿Volver al inicio?', en: 'Back to start?' },
   'restart.desc': { es: 'Se perderá el progreso actual de la run. ¿Continuar?', en: 'Your current run progress will be lost. Continue?' },
   'restart.confirm': { es: 'Volver al inicio', en: 'Back to start' },
-  'help.version': { es: 'v3.4.4', en: 'v3.4.4' },
+  'help.version': { es: 'v3.4.5', en: 'v3.4.5' },
   'changelog.title': { es: '📜 Historial de versiones', en: '📜 Version history' },
   'changelog.intro': { es: 'La versión más reciente aparece abierta. Pulsa una versión para mostrar u ocultar sus cambios.', en: 'The latest version is expanded. Click a version to show or hide its changes.' },
   'changelog.latest': { es: 'Última', en: 'Latest' },
   'changelog.changes': { es: '{n} cambios', en: '{n} changes' },
   'changelog.change': { es: '1 cambio', en: '1 change' },
-  'changelog.button': { es: 'Ver cambios v3.4.4', en: 'See changes v3.4.4' },
+  'changelog.button': { es: 'Ver cambios v3.4.5', en: 'See changes v3.4.5' },
   'help.title': { es: '¿Cómo se juega?', en: 'How to play?' },
   'help.close': { es: 'Entendido', en: 'Got it' },
   'help.intro': { es: 'PokeRand es un roguelite de Pokémon: cada partida genera una ruta única de nodos. Avanza, combate, captura, evoluciona y derrota a los jefes para completar la generación.', en: 'PokeRand is a Pokémon roguelite: each run generates a unique path of nodes. Advance, battle, catch, evolve and defeat the bosses to complete the generation.' },
@@ -1451,6 +1451,22 @@ const ITEM_DESC: Record<string, { es: string; en: string }> = {
   'Dusk Stone': { es: 'Piedra que evoluciona a ciertos Pokémon.', en: 'A stone that evolves certain Pokémon.' },
   'Dawn Stone': { es: 'Piedra que evoluciona a ciertos Pokémon.', en: 'A stone that evolves certain Pokémon.' },
   'Ice Stone': { es: 'Piedra que evoluciona a ciertos Pokémon.', en: 'A stone that evolves certain Pokémon.' },
+  'Metal Coat': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Dragon Scale': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Up-Grade': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Dubious Disc': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Reaper Cloth': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Protector': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Electirizer': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Magmarizer': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Prism Scale': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Sachet': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Whipped Dream': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Razor Claw': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Razor Fang': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Oval Stone': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Deep Sea Tooth': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
+  'Deep Sea Scale': { es: 'Evoluciona a ciertos Pokémon al subir de nivel.', en: 'Evolves certain Pokémon when they level up.' },
   'Disco MT': { es: 'Enseña un nuevo movimiento a un Pokémon, como el nodo Move Tutor.', en: 'Teaches a Pokémon a new move, like the Move Tutor node.' },
   'Proteína': { es: 'Aumenta permanentemente en +15 el ataque de un Pokémon.', en: "Permanently raises a Pokémon\\'s Attack by +15." },
   'Calcio': { es: 'Aumenta permanentemente en +15 el Ataque Especial de un Pokémon.', en: "Permanently raises a Pokémon\\'s Special Attack by +15." },
@@ -2026,6 +2042,15 @@ export function metaItemDesc(id: string): string {
 // --- Historial de versiones (agrupado por versión) ---
 const CHANGELOG: Array<{ version: string; items: { es: string; en: string }[] }> = [
   {
+    version: 'v3.4.5',
+    items: [
+      { es: '🗑️ Eliminado por completo el modo Pokest Dungeon del juego.', en: '🗑️ Completely removed the Pokest Dungeon mode from the game.' },
+      { es: '🎓 Nuevo tutorial guiado: inicia una partida de práctica en Fácil con ruta fija. Los tooltips avanzan solos según entras en la ruta, el combate, la tienda y el descanso, señalando la barra superior, el equipo, el inventario y las acciones. En el tutorial no se obtienen PokéCoins ni logros.', en: '🎓 New guided tutorial: starts a practice run on Easy with a fixed route. Tooltips advance automatically as you enter the route, battle, shop and rest, pointing out the top bar, team, inventory and actions. No PokéCoins or achievements are earned in the tutorial.' },
+      { es: '🌐 Corregidos los tooltips de objetos en inglés: ahora se traducen también los objetos evolutivos y se actualizan al cambiar de idioma.', en: '🌐 Fixed English item tooltips: evolution items are now translated too, and tooltips update when switching languages.' },
+      { es: '🖥️ Reajustado el modo sin aceleración por hardware: se mantienen todas las animaciones y WebGL/Pixi sigue activo. En equipos sin aceleración se reduce la resolución y la tasa de los fondos decorativos para evitar lag, sin quitar efectos.', en: '🖥️ Reworked the no-hardware-acceleration mode: all animations remain enabled and WebGL/Pixi stays active. On devices without acceleration, decorative background resolution and frame rate are reduced to avoid lag without removing effects.' },
+    ],
+  },
+  {
     version: 'v3.4.4',
     items: [
       { es: '🖼️ Corregidos los sprites locales de la carpeta items, que habían dejado de cargarse tras separar los datos de objetos en su propio módulo.', en: '🖼️ Fixed the local item sprites, which had stopped loading after moving the item data into its own module.' },
@@ -2044,7 +2069,6 @@ const CHANGELOG: Array<{ version: string; items: { es: string; en: string }[] }>
   {
     version: 'v3.4.2',
     items: [
-      { es: '⚡ Optimización: la mazmorra, Pokest, el casino y los minijuegos ahora se cargan bajo demanda, y los datos/configuración se separaron en módulos. El bundle inicial baja aproximadamente un 50%.', en: '⚡ Optimization: the dungeon, Pokest, casino and minigames now load on demand, and data/config were split into modules. The initial bundle is roughly 50% smaller.' },
       { es: '🖥️ Rendimiento: se eliminaron los desenfoques de fondo costosos, los canvas decorativos bajan a 30 fps y las miniaturas de fondos solo se animan cuando están visibles. La opción «Reducir animaciones» ahora también detiene los fondos animados, y los equipos que no mantienen 40 fps activan automáticamente un modo de bajo rendimiento.', en: '🖥️ Performance: costly background blurs were removed, decorative canvases are capped at 30 fps, and background thumbnails only animate while visible. The "Reduce animations" option now also stops animated backgrounds, and devices that cannot sustain 40 fps automatically enable a low-performance mode.' },
       { es: '🛠️ Corregido el tooltip de los Pokémon del equipo, que había dejado de mostrarse tras una optimización de las listas.', en: '🛠️ Fixed the team Pokémon tooltip, which had stopped showing after a list optimization.' },
     ],
@@ -2145,14 +2169,11 @@ const CHANGELOG: Array<{ version: string; items: { es: string; en: string }[] }>
   {
     version: 'v3.1.0',
     items: [
-      { es: '⚔️ Nuevo modo Pokest Dungeon, inspirado en Darkest Dungeon y accesible desde el menú principal. Es un juego independiente dentro de PokeRand, con su propio guardado.', en: '⚔️ New Pokest Dungeon mode, inspired by Darkest Dungeon and accessible from the main menu. It is a standalone game inside PokeRand with its own save.' },
       { es: '🏰 Pueblo y roster: recluta hasta 8 Pokémon, forma un equipo de 4 y ordena sus rangos. Descansa para recuperar PS, estrés y aflicciones.', en: '🏰 Town and roster: recruit up to 8 Pokémon, form a team of 4 and set their ranks. Rest to recover HP, stress and afflictions.' },
       { es: '🎯 Combate 4v4 por rangos: habilidades con posición, orden de turno por velocidad, críticos, guardia, aturdimiento, sangrado, corrosión, debilidad y vulnerabilidad.', en: '🎯 4v4 rank-based combat: position-dependent skills, speed turn order, crits, guard, stun, bleed, blight, weak and vulnerable.' },
       { es: '🧠 Estrés, aflicciones y virtudes: al llegar a 100 de estrés un Pokémon puede sucumbir a una aflicción o resistir con una virtud. La antorcha y la oscuridad afectan al daño y al estrés.', en: '🧠 Stress, afflictions and virtues: at 100 stress a Pokémon may succumb to an affliction or resist with a virtue. Torchlight and darkness affect damage and stress.' },
       { es: '💀 Muerte permanente, puerta de la muerte y provisiones: los caídos no vuelven al pueblo. Gestiona comida, antorchas y vendas durante la expedición.', en: '💀 Permanent death, death’s door and provisions: the fallen do not return to town. Manage food, torches and bandages during the expedition.' },
       { es: '🗺️ Dos dungeons, Cripta Umbría y Fosa Abisal, con nodos de combate, élite, evento, campamento, tesoro y jefe. Incluye eventos de decisión y botín.', en: '🗺️ Two dungeons, Gloom Crypt and Abyssal Pit, with battle, elite, event, camp, treasure and boss nodes. Includes decision events and loot.' },
-      { es: '💾 El progreso de Pokest Dungeon se guarda en LocalStorage y viaja en la exportación/importación de PokeRand.', en: '💾 Pokest Dungeon progress is saved in LocalStorage and travels with PokeRand’s export/import.' },
-      { es: '🖼️ Pokest Dungeon usa retratos y sprites animados de PMD SpriteCollab para héroes y enemigos, con respaldo automático a PokéAPI si falta un retrato.', en: '🖼️ Pokest Dungeon uses PMD SpriteCollab portraits and animated sprites for heroes and enemies, with an automatic PokéAPI fallback if a portrait is missing.' },
       { es: '🧬 Quirks persistentes: cada Pokémon tiene una virtud y una secuela que modifican daño, defensa, crítico, curación o estrés. Se muestran en las tarjetas y pueden tratarse en el Sanatorio.', en: '🧬 Persistent quirks: each Pokémon has a positive and a negative trait that modifies damage, defense, crit, healing or stress. They are shown on cards and can be treated at the Sanatorium.' },
       { es: '⚒️ Herrería: mejora el arma y la armadura de cada Pokémon con oro para aumentar su ataque y defensa. Cada pieza tiene 5 niveles.', en: '⚒️ Blacksmith: upgrade each Pokémon’s weapon and armor with gold to increase attack and defense. Each piece has 5 levels.' },
       { es: '📜 Narrador: frases al estilo Darkest Dungeon al empezar un combate, sufrir una aflicción, perder a un héroe, vencer o fracasar.', en: '📜 Narrator: Darkest Dungeon-style lines when combat starts, an affliction strikes, a hero falls, or you win or fail.' },
@@ -2164,7 +2185,6 @@ const CHANGELOG: Array<{ version: string; items: { es: string; en: string }[] }>
       { es: '🖥️ La partida ocupa todo el viewport, sin márgenes externos ni recortes. La cabecera general se oculta durante el combate y la escena se adapta al espacio disponible.', en: '🖥️ The game fills the whole viewport, with no outer margins or clipping. The main header is hidden during combat and the scene adapts to the available space.' },
       { es: '📐 La HUD usa altura máxima con scroll interno y ajustes responsive para que barras, habilidades, mapa y antorcha no se corten en pantallas bajas, móvil o tablet.', en: '📐 The HUD uses a max height with internal scrolling and responsive adjustments so bars, skills, map and torch are not clipped on short screens, mobile or tablet.' },
       { es: '❤️ Barras de vida individuales justo debajo de cada Pokémon: doradas para los aliados y rojas para los enemigos, con PS actuales/máximos.', en: '❤️ Individual HP bars right below each Pokémon: golden for allies and red for enemies, with current/max HP.' },
-      { es: '🔎 Tamaño de letra aumentado en todo Pokest Dungeon: pueblo, roster, herrería, sanatorio, diario, narrador y HUD de combate, con nombres, rangos y PS más legibles.', en: '🔎 Font size increased across Pokest Dungeon: town, roster, blacksmith, sanatorium, journal, narrator and combat HUD, with more readable names, ranks and HP.' },
     ],
   },
   {

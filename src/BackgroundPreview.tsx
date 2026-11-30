@@ -7,16 +7,18 @@ interface BackgroundPreviewProps {
   backgroundId: string
   width?: number
   height?: number
+  lowPower?: boolean
+  reduced?: boolean
 }
 
-export default function BackgroundPreview({ backgroundId, width = 210, height = 60 }: BackgroundPreviewProps): JSX.Element {
+export default function BackgroundPreview({ backgroundId, width = 210, height = 60, lowPower = false, reduced = false }: BackgroundPreviewProps): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stateRef = useRef<BgState>({})
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    const dpr = lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
     canvas.width = width * dpr
     canvas.height = height * dpr
     const ctx = canvas.getContext('2d')
@@ -24,7 +26,7 @@ export default function BackgroundPreview({ backgroundId, width = 210, height = 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     stateRef.current = {}
 
-    const FRAME = 1 / 30
+    const FRAME = lowPower ? 1 / 20 : 1 / 30
     let acc = 0
     let unsubscribe: (() => void) | null = null
 
@@ -51,7 +53,7 @@ export default function BackgroundPreview({ backgroundId, width = 210, height = 
     }
 
     // Con "Reducir animaciones" las miniaturas se quedan en un frame estático.
-    if (document.documentElement.getAttribute('data-reduce-animations') === 'true' || document.documentElement.getAttribute('data-low-performance') === 'true') {
+    if (reduced) {
       draw(0.016, 0)
       return () => stop()
     }
@@ -68,7 +70,7 @@ export default function BackgroundPreview({ backgroundId, width = 210, height = 
       observer.disconnect()
       stop()
     }
-  }, [backgroundId, width, height])
+  }, [backgroundId, width, height, lowPower, reduced])
 
   const def = BACKGROUNDS.find(b => b.id === backgroundId)
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Application, Container, Sprite, Texture } from 'pixi.js'
+import { hasHardwareAcceleration } from '../game/performance'
 import type { DungeonId } from './types'
 
 interface DungeonPixiMapProps {
@@ -187,14 +188,17 @@ export function DungeonPixiMap({ dungeonId, accent = '#7fd8ff', leaderX, leaderY
     let observer: ResizeObserver | null = null
 
     const init = async () => {
+      // Sin aceleración por hardware se mantiene WebGL/Pixi, pero con menos
+      // resolución y sin antialias para que siga siendo fluido por software.
+      const hardware = hasHardwareAcceleration()
       try {
         app = new Application()
         await app.init({
           width: Math.max(1, host.clientWidth),
           height: Math.max(1, host.clientHeight),
           backgroundAlpha: 0,
-          antialias: true,
-          resolution: Math.min(window.devicePixelRatio || 1, 1.5),
+          antialias: hardware,
+          resolution: hardware ? Math.min(window.devicePixelRatio || 1, 1.5) : 1,
           autoDensity: true,
           preference: 'webgl',
         })
