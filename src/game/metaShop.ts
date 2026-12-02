@@ -1,12 +1,15 @@
 // Catálogo de la Tienda Meta: definición de artículos y búsqueda.
 
+import { TRAINER_SPRITES } from './trainerSprites'
+
 export interface MetaShopItem {
   id: string
   name: string
   desc: string
   price: number
   spriteKey: string
-  category: 'consumable' | 'holdable' | 'theme' | 'upgrade' | 'music' | 'pokeball' | 'evolution_stone' | 'evolution_item' | 'disco_mt' | 'treasure' | 'berry' | 'redesign'
+  spriteUrl?: string
+  category: 'consumable' | 'holdable' | 'theme' | 'upgrade' | 'music' | 'pokeball' | 'evolution_stone' | 'evolution_item' | 'disco_mt' | 'treasure' | 'berry' | 'redesign' | 'trainer'
   requires?: string
   // Bloquea la compra hasta desbloquear el resto de Poké Balls (Master/Entebola).
   requiresAllBalls?: boolean
@@ -240,5 +243,15 @@ export const META_SHOP_ITEMS: MetaShopItem[] = [
   { id: 'unlock_manuscrito_aguas', name: 'Manuscrito aguas', desc: 'Evoluciona a Kubfu en Urshifu Fluido. Aparece con el Comerciante Misterioso.', price: 60, spriteKey: 'Manuscrito aguas', category: 'evolution_item' },
   { id: 'unlock_repartir_exp', name: 'Repartir Exp', desc: 'Todos los Pokémon del PC ganan 1 nivel tras cada combate.', price: 130, spriteKey: 'Repartir Exp', category: 'holdable' },
   { id: 'unlock_tarjeta_roja', name: 'Tarjeta Roja', desc: 'Si te golpean con daño y sobrevives, el rival cambia. Se consume.', price: 100, spriteKey: 'Tarjeta Roja', category: 'holdable' },
+  ...TRAINER_SPRITES.filter(trainer => trainer.price > 0).map(trainer => ({
+    id: `trainer_${trainer.id}`,
+    name: trainer.name,
+    desc: `Sprite de entrenador: ${trainer.name}.`,
+    price: trainer.price,
+    spriteKey: '',
+    spriteUrl: trainer.sprite,
+    category: 'trainer' as const,
+  })),
+
 ]
 

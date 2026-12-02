@@ -8,6 +8,7 @@ import { metaShopItemMatches, META_SHOP_ITEMS, type MetaShopItem } from './game/
 import { hasHardwareAcceleration } from './game/performance'
 import { GuidedTutorial } from './components/GuidedTutorial'
 import { GUIDED_TUTORIAL_TIPS } from './game/guidedTutorial'
+import { TRAINER_SPRITES, trainerSpriteById } from './game/trainerSprites'
 import { TYPE_COLORS, typeIconUrl, TRAINER_TYPES, GYM_LEADERS, type PokedexEntry } from './game/typeData'
 import { nodeTypeLabel, buildOriginalStageRoute, generateCoopRouteSegment, NODE_EMOJIS, NODE_TYPE_COLORS, type FossilOption, type DaycareEgg, FOSSIL_REVIVALS, speculatorTypeMultiplier, speculatorPrice, getNodeMapLayout, nearestBranchNodes, getBranchMapLayout, trainerTeamSize, trainerMaxSize, trainerMemberLevelOffset, getFirstHealthyIndex, softenFirstBattleEnemy, difficultyLabel, generations, generationRegions, maxTeamSize } from './game/nodeConfig'
 import './App.css'
@@ -1346,6 +1347,7 @@ function MainApp() {
   const [showOptions, setShowOptions] = useState<boolean>(false)
   const [showRestartConfirm, setShowRestartConfirm] = useState<boolean>(false)
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false)
+  const [showProfile, setShowProfile] = useState<boolean>(false)
   const [guidedTutorialActive, setGuidedTutorialActive] = useState<boolean>(false)
   const [guidedTutorialVisited, setGuidedTutorialVisited] = useState<Array<'battle' | 'rest' | 'shop'>>([])
   const [tutorialStartPending, setTutorialStartPending] = useState<boolean>(false)
@@ -1446,10 +1448,13 @@ function MainApp() {
         if (!data.activeBackground) data.activeBackground = 'none'
         if (typeof data.gameboyMode !== 'boolean') data.gameboyMode = false
         if (!Array.isArray(data.disabledItems)) data.disabledItems = []
+        if (!Array.isArray(data.ownedTrainerSprites)) data.ownedTrainerSprites = ['red']
+        if (!data.ownedTrainerSprites.includes('red')) data.ownedTrainerSprites.unshift('red')
+        if (!data.activeTrainerSprite || !data.ownedTrainerSprites.includes(data.activeTrainerSprite)) data.activeTrainerSprite = 'red'
         return data
       }
     } catch { }
-    return { pokeCoins: 0, totalRuns: 0, totalWins: 0, bestStreak: 0, unlockedStarters: [], permanentlyUnlockedItems: [], ownedThemes: ['dark'], activeTheme: 'dark', ownedBackgrounds: ['none'], activeBackground: 'none', ownedMusic: [], activeMenuMusic: 'default', activeBattleMusic: 'default', gameboyMode: false, totalMegas: 0, totalGmax: 0, coopRuns: 0, coopWins: 0, coopTrades: 0, disabledItems: [] }
+    return { pokeCoins: 0, totalRuns: 0, totalWins: 0, bestStreak: 0, unlockedStarters: [], permanentlyUnlockedItems: [], ownedThemes: ['dark'], activeTheme: 'dark', ownedBackgrounds: ['none'], activeBackground: 'none', ownedTrainerSprites: ['red'], activeTrainerSprite: 'red', ownedMusic: [], activeMenuMusic: 'default', activeBattleMusic: 'default', gameboyMode: false, totalMegas: 0, totalGmax: 0, coopRuns: 0, coopWins: 0, coopTrades: 0, disabledItems: [] }
   })
 
   const [secretModalOpen, setSecretModalOpen] = useState(false)
@@ -2058,6 +2063,21 @@ function MainApp() {
       setTimeout(() => setUnlockPopup(null), 3000)
       return
     }
+    if (item.category === 'trainer') {
+      if (metaProgression.permanentlyUnlockedItems.includes(item.id)) return
+      const trainerId = item.id.replace('trainer_', '')
+      const updated = {
+        ...metaProgression,
+        pokeCoins: metaProgression.pokeCoins - item.price,
+        permanentlyUnlockedItems: [...metaProgression.permanentlyUnlockedItems, item.id],
+        ownedTrainerSprites: Array.from(new Set([...(metaProgression.ownedTrainerSprites ?? []), trainerId])),
+      }
+      setMetaProgression(updated)
+      localStorage.setItem('pokerand_meta', JSON.stringify(updated))
+      setUnlockPopup({ name: item.name, spriteKey: 'Potion' })
+      setTimeout(() => setUnlockPopup(null), 3000)
+      return
+    }
     if (metaProgression.permanentlyUnlockedItems.includes(item.id)) return
     const updated = { ...metaProgression, pokeCoins: metaProgression.pokeCoins - item.price, permanentlyUnlockedItems: [...metaProgression.permanentlyUnlockedItems, item.id] }
     if (item.id === 'gameboy') updated.gameboyMode = true
@@ -2079,6 +2099,14 @@ function MainApp() {
         return updated
       })
     })
+  }
+
+  function setTrainerProfileSprite(spriteId: string): void {
+    if (!(metaProgression.ownedTrainerSprites ?? ['red']).includes(spriteId)) return
+    playSelect()
+    const updated = { ...metaProgression, activeTrainerSprite: spriteId }
+    setMetaProgression(updated)
+    localStorage.setItem('pokerand_meta', JSON.stringify(updated))
   }
 
   function setTheme(themeId: string): void {
@@ -11243,6 +11271,7 @@ function MainApp() {
             <span style={{ color: '#10b981', fontWeight: 'bold' }}>W {record.wins}</span>
             <span style={{ color: '#ee3b2f', fontWeight: 'bold' }}>L {record.losses}</span>
           </div>
+          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <button
             className="tiny-btn"
             type="button"
@@ -11262,6 +11291,16 @@ function MainApp() {
             {language === 'en' ? 'History' : 'Historial'}
             {!isActive('unlock_history') && ' 🔒'}
           </button>
+          <button
+            className="tiny-btn"
+            type="button"
+            onClick={() => { playClick(); setShowProfile(true) }}
+            title={t('profile.title')}
+            style={{ color: '#c084fc', borderColor: 'rgba(192,132,252,0.5)' }}
+          >
+            🎭 {t('profile.button')}
+          </button>
+          </div>
         </div>
       </header>
       )}
@@ -11886,9 +11925,44 @@ function MainApp() {
                   {selectedPokemonDetail.evolutions.length > 0 && (
                     <>
                       <h3 style={{ fontSize: '0.9rem', color: '#9b98cf', marginTop: '12px' }}>{t('pokedex.evoChain')}</h3>
-                      <div className="evolution-chain" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', padding: '8px 0' }}>
+                      <div className="evolution-chain" style={{ overflowX: 'auto', padding: '8px 0' }}>
                         {(() => {
-                          const evos = selectedPokemonDetail.evolutions
+                          type EvoEntry = (typeof selectedPokemonDetail.evolutions)[number] & { formKind?: 'mega' | 'gmax'; formSuffix?: string; formBaseName?: string }
+                          const evos: EvoEntry[] = [...selectedPokemonDetail.evolutions]
+                          // Formas Mega/Gigamax de cualquier etapa de la línea,
+                          // como ramas con su propio sprite.
+                          const addForm = (base: EvoEntry, formId: number, kind: 'mega' | 'gmax', suffix = '', chance?: number): void => {
+                            if (evos.some(e => e.id === formId)) return
+                            const isMega = kind === 'mega'
+                            // Sprites normales de la Pokédex (pixel art), no renders 3D.
+                            const sprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${formId}.png`
+                            evos.push({
+                              id: formId,
+                              name: `${base.name}-${isMega ? `mega${suffix.toLowerCase()}` : 'gmax'}`,
+                              sprite,
+                              level: null,
+                              trigger: 'form',
+                              item: isMega ? 'Mega Stone' : 'Dynamax Band',
+                              branch: true,
+                              parent: base.id,
+                              formKind: kind,
+                              formSuffix: suffix,
+                              formBaseName: base.name,
+                              chance,
+                            })
+                          }
+                          selectedPokemonDetail.evolutions.forEach(base => {
+                            if (MEGA_CAPABLE_IDS.has(base.id)) {
+                              const ids = MEGA_FORM_IDS[base.id]
+                              const list = ids == null ? [] : Array.isArray(ids) ? ids : [ids]
+                              list.forEach((formId, index) => addForm(base, formId, 'mega', list.length > 1 ? (index === 0 ? ' X' : ' Y') : '', list.length > 1 ? 50 : undefined))
+                            }
+                            if (GMAX_CAPABLE_IDS.has(base.id)) {
+                              const ids = GMAX_FORM_IDS[base.id]
+                              const list = ids == null ? [] : Array.isArray(ids) ? ids : [ids]
+                              list.forEach(formId => addForm(base, formId, 'gmax', '', list.length > 1 ? 50 : undefined))
+                            }
+                          })
                           // Se reconstruye el árbol evolutivo. Si el nodo trae
                           // `parent` (cadenas genéricas) se usa directamente; si
                           // no (cadenas manuales tipo Eevee/Pikachu) se deduce
@@ -11915,34 +11989,41 @@ function MainApp() {
 
                           const renderCard = (evo: (typeof evos)[number]): ReactNode => {
                             const entry = pokedex[evo.id]
-                            const known = selectedPokemonShiny ? (entry?.shinyCaught ?? false) : !!entry?.caught
+                            const isForm = !!evo.formKind
+                            const known = isForm
+                              ? (selectedPokemonShiny ? (entry?.shinyCaught ?? false) : !!entry?.caught)
+                              : (selectedPokemonShiny ? (entry?.shinyCaught ?? false) : !!entry?.caught)
+                            const formBaseName = evo.formBaseName ?? selectedPokemonDetail.name
+                            const formLabel = evo.formKind === 'mega'
+                              ? t('pokedex.megaForm', { name: `${formBaseName}${evo.formSuffix ?? ''}` })
+                              : t('pokedex.gmaxForm', { name: formBaseName })
                             return (
                               <div
                                 className="pokedex-card"
                                 style={{
                                   display: 'flex', flexDirection: 'column', alignItems: 'center',
-                                  padding: '6px', borderRadius: '8px', background: 'rgba(15,23,42,0.6)',
+                                  padding: '4px', borderRadius: '8px', background: 'rgba(15,23,42,0.6)',
                                   border: evo.id === selectedPokemonDetail.id ? '2px solid #4d9bff' : '1px solid #3f3f6e',
-                                  minWidth: '80px', opacity: known ? 1 : 0.5, cursor: known ? 'pointer' : 'default'
+                                  minWidth: '70px', maxWidth: '92px', flex: '0 0 auto', opacity: known ? 1 : 0.5, cursor: known && !isForm ? 'pointer' : 'default'
                                 }}
-                                onClick={() => known && handleSelectPokedexPokemon(evo.id, selectedPokemonShiny)}
+                                onClick={() => known && !isForm && handleSelectPokedexPokemon(evo.id, selectedPokemonShiny)}
                               >
                                 <img
                                   src={pokemonSpriteUrl(evo.id, selectedPokemonShiny)}
-                                  alt={evo.name}
-                                  onError={(e) => { (e.target as HTMLImageElement).src = evo.sprite }}
-                                  style={{ width: '56px', height: '56px', imageRendering: 'pixelated', filter: known ? undefined : 'brightness(0) invert(0)' }}
+                                  alt={isForm ? formLabel : evo.name}
+                                  onError={(e) => { const img = e.target as HTMLImageElement; const fallback = isForm ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${evo.id}.png` : evo.sprite; if (img.src !== fallback) img.src = fallback }}
+                                  style={{ width: '48px', height: '48px', imageRendering: 'pixelated', filter: known ? undefined : 'brightness(0) invert(0)' }}
                                 />
-                                <strong style={{ textTransform: 'capitalize', fontSize: '0.75rem', color: evo.id === selectedPokemonDetail.id ? '#4d9bff' : '#f3f1ff', textAlign: 'center' }}>
-                                  {known ? evo.name : '???'}
+                                <strong style={{ textTransform: 'capitalize', fontSize: '0.68rem', color: evo.id === selectedPokemonDetail.id ? '#4d9bff' : '#f3f1ff', textAlign: 'center', lineHeight: 1.2 }}>
+                                  {isForm ? (known ? formLabel : '???') : (known ? evo.name : '???')}
                                 </strong>
-                                {evo.item && (
+                                {!isForm && evo.item && (
                                   <span style={{ fontSize: '0.72rem', color: '#ffcb05', fontWeight: 'bold', textAlign: 'center' }}>{itemLocalizedName(evo.item)}</span>
                                 )}
-                                {evo.level && (
+                                {!isForm && evo.level && (
                                   <span style={{ fontSize: '0.85rem', color: '#a855f7', fontWeight: 'bold' }}>{t('pokedex.lv')} {evo.level}</span>
                                 )}
-                                {!evo.level && !evo.item && evo.trigger && evo.trigger !== 'level-up' && (
+                                {!isForm && !evo.level && !evo.item && evo.trigger && evo.trigger !== 'level-up' && (
                                   <span style={{ fontSize: '0.85rem', color: '#ffcb05', fontWeight: 'bold' }}>{t(`evo.trigger.${evo.trigger}`)}</span>
                                 )}
                                 {evo.chance != null && (
@@ -11952,13 +12033,30 @@ function MainApp() {
                             )
                           }
 
+                          const renderConnector = (child: (typeof evos)[number], fallback: string, previous?: (typeof evos)[number]): ReactNode => {
+                            if (!child.formKind) return <span style={{ color: '#7d7ab5', fontSize: '1.2rem' }}>{fallback}</span>
+                            if (previous?.formKind === child.formKind) {
+                              return <span style={{ color: '#7d7ab5', fontSize: '1.2rem', fontWeight: 'bold' }}>/</span>
+                            }
+                            const isMega = child.formKind === 'mega'
+                            const itemName = isMega ? 'Mega Stone' : 'Dynamax Band'
+                            return (
+                              <img
+                                src={ITEM_SPRITES[itemName]}
+                                alt={itemLocalizedName(itemName)}
+                                title={isMega ? t('pokedex.canMega') : t('pokedex.canGmax')}
+                                style={{ width: '24px', height: '24px', imageRendering: 'pixelated' }}
+                              />
+                            )
+                          }
+
                           const renderNode = (evo: (typeof evos)[number]): ReactNode => {
                             // Nodo grupo (p. ej. las formas de Wormadam): no se
                             // dibuja tarjeta propia, solo sus hijos en horizontal.
                             if (evo.isGroup) {
                               const groupKids = childrenByParent.get(evo.id) ?? []
                               return (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'nowrap' }}>
                                   {groupKids.map((k, i) => (
                                     <Fragment key={`${k.id}-g-${i}`}>
                                       {i > 0 && <span style={{ color: '#7d7ab5', fontSize: '1.2rem' }}>/</span>}
@@ -11976,11 +12074,11 @@ function MainApp() {
                             const selfKids = kids.filter(k => k.id === evo.id)
                             if (realKids.length === 0) {
                               return (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'nowrap' }}>
                                   {renderCard(evo)}
                                   {selfKids.map((k, i) => (
                                     <Fragment key={`${k.id}-s-${i}`}>
-                                      <span style={{ color: '#7d7ab5', fontSize: '1.2rem' }}>{i === 0 ? '→' : '/'}</span>
+                                      {renderConnector(k, i === 0 ? '→' : '/', selfKids[i - 1])}
                                       {renderCard(k)}
                                     </Fragment>
                                   ))}
@@ -11989,47 +12087,42 @@ function MainApp() {
                             }
                             if (realKids.length === 1) {
                               return (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'nowrap' }}>
                                   {renderCard(evo)}
                                   {selfKids.map((k, i) => (
                                     <Fragment key={`${k.id}-s-${i}`}>
-                                      <span style={{ color: '#7d7ab5', fontSize: '1.2rem' }}>{i === 0 ? '→' : '/'}</span>
+                                      {renderConnector(k, i === 0 ? '→' : '/', selfKids[i - 1])}
                                       {renderCard(k)}
                                     </Fragment>
                                   ))}
-                                  <span style={{ color: '#7d7ab5', fontSize: '1.2rem' }}>→</span>
+                                  {renderConnector(realKids[0], '→')}
                                   {renderNode(realKids[0])}
                                 </div>
                               )
                             }
                             const hasNested = realKids.some(k => (childrenByParent.get(k.id) ?? []).some(c => c.id !== k.id))
                             if (!hasNested) {
-                              // Hermanos sin descendencia (Eevee, Ralts, Scyther...):
-                              // se muestran en horizontal separados por "/".
                               const allKids = [...selfKids, ...realKids]
                               return (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'nowrap' }}>
                                   {renderCard(evo)}
                                   {allKids.map((k, i) => (
                                     <Fragment key={`${k.id}-${i}`}>
-                                      <span style={{ color: '#7d7ab5', fontSize: '1.2rem' }}>{i === 0 ? '→' : '/'}</span>
+                                      {renderConnector(k, i === 0 ? '→' : '/', allKids[i - 1])}
                                       {renderCard(k)}
                                     </Fragment>
                                   ))}
                                 </div>
                               )
                             }
-                            // Ramas anidadas (p. ej. Wurmple o Burmy): el Pokémon
-                            // queda a la izquierda y las flechas apuntan hacia cada
-                            // rama a su derecha (↗ arriba, ↘ abajo).
                             const half = Math.ceil(realKids.length / 2)
                             return (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'nowrap' }}>
                                 {renderCard(evo)}
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                   {realKids.map((k, i) => (
-                                    <div key={`${k.id}-n-${i}`} style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-                                      <span style={{ color: '#7d7ab5', fontSize: '1.2rem' }}>{i < half ? '↗' : '↘'}</span>
+                                    <div key={`${k.id}-n-${i}`} style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'nowrap' }}>
+                                      {renderConnector(k, i < half ? '↗' : '↘', realKids[i - 1])}
                                       {renderNode(k)}
                                     </div>
                                   ))}
@@ -12038,7 +12131,11 @@ function MainApp() {
                             )
                           }
 
-                          return renderNode(evos[0])
+                          return (
+                            <div style={{ display: 'flex', width: 'max-content', margin: '0 auto', alignItems: 'center', gap: '6px' }}>
+                              {renderNode(evos[0])}
+                            </div>
+                          )
                         })()}
                       </div>
                     </>
@@ -12337,40 +12434,6 @@ function MainApp() {
                       </button>
                     ))}
                   </div>
-                </div>
-
-                <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '0.75rem' }}>
-                  <strong style={{ fontSize: '1rem', color: '#f8fafc', display: 'block', marginBottom: '0.5rem' }}>
-                    🎨 {t('options.theme')}
-                  </strong>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    {THEMES.filter(t => metaProgression.ownedThemes.includes(t.id)).map(theme => (
-                      <button key={theme.id} type="button"
-                        onClick={() => { playClick(); setTheme(theme.id) }}
-                        style={{
-                          padding: '6px 12px', borderRadius: '8px', border: `2px solid ${metaProgression.activeTheme === theme.id ? '#ffcb05' : '#475569'}`,
-                          background: theme.colors.bg, color: theme.colors.text, cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold',
-                        }}>
-                        {themeName(theme.id)}
-                      </button>
-                    ))}
-                  </div>
-                  {metaProgression.permanentlyUnlockedItems.includes('gameboy') && (
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.6rem', cursor: 'pointer', fontSize: '0.8rem', color: '#9b98cf' }}>
-                      <input
-                        type="checkbox"
-                        checked={metaProgression.gameboyMode}
-                        onChange={(e) => {
-                          playClick()
-                          const updated = { ...metaProgression, gameboyMode: e.target.checked }
-                          setMetaProgression(updated)
-                          localStorage.setItem('pokerand_meta', JSON.stringify(updated))
-                        }}
-                        style={{ width: '16px', height: '16px', accentColor: '#8bac0f', cursor: 'pointer' }}
-                      />
-                      🕹️ {language === 'en' ? 'Game Boy redesign' : 'Rediseño Game Boy'}
-                    </label>
-                  )}
                 </div>
 
                 <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '0.75rem' }}>
@@ -16110,6 +16173,14 @@ function MainApp() {
           </article>
 
           <article className="panel items-panel" data-tutorial="inventory">
+            <div style={{ textAlign: 'center', marginBottom: '0.3rem' }}>
+              <img
+                src={trainerSpriteById(metaProgression.activeTrainerSprite).sprite}
+                alt={t('profile.trainer')}
+                onError={fallbackSprite}
+                style={{ width: '108px', height: '108px', imageRendering: 'pixelated' }}
+              />
+            </div>
             <h2>{t('route.items')}</h2>
             <div className="items-grid">
               {inventorySlotEntries.length > 0 ? (
@@ -17666,6 +17737,120 @@ function MainApp() {
         </div>
       )}
 
+      {/* Perfil del jugador */}
+      {showProfile && (
+        <div className="modal-backdrop" onClick={() => setShowProfile(false)}>
+          <div className="panel profile-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px', width: '100%', maxHeight: '88vh', overflow: 'hidden', padding: 0, display: 'flex', flexDirection: 'column' }}>
+            <div className="profile-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', minWidth: 0 }}>
+                <img
+                  src={trainerSpriteById(metaProgression.activeTrainerSprite).sprite}
+                  alt={t('profile.trainer')}
+                  onError={fallbackSprite}
+                  style={{ width: '72px', height: '72px', imageRendering: 'pixelated' }}
+                />
+                <div>
+                  <h2 style={{ margin: 0, color: '#c084fc' }}>🎭 {t('profile.title')}</h2>
+                  <p style={{ margin: '0.2rem 0 0', color: '#9b98cf', fontSize: '0.78rem' }}>
+                    🪙 {metaProgression.pokeCoins}
+                  </p>
+                </div>
+              </div>
+              <button className="tiny-btn" type="button" onClick={() => setShowProfile(false)} style={{ color: '#ff8a80' }}>{t('common.close')}</button>
+            </div>
+
+            <div className="profile-body">
+              <section className="profile-section">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                  <h3 style={{ margin: 0, color: '#93c5fd' }}>🧑‍🎤 {t('profile.trainer')}</h3>
+                  <button className="tiny-btn" type="button" onClick={() => { setShowProfile(false); setShowMetaShop(true) }}>
+                    🛒 {t('profile.moreSprites')}
+                  </button>
+                </div>
+                <p style={{ margin: '0 0 0.6rem', color: '#9b98cf', fontSize: '0.75rem' }}>{t('profile.trainerDesc')}</p>
+                <div className="profile-trainer-grid">
+                  {TRAINER_SPRITES.filter(sprite => sprite.id === 'red' || (metaProgression.ownedTrainerSprites ?? []).includes(sprite.id)).map(sprite => {
+                    const active = metaProgression.activeTrainerSprite === sprite.id
+                    return (
+                      <button
+                        key={sprite.id}
+                        type="button"
+                        onClick={() => setTrainerProfileSprite(sprite.id)}
+                        style={{ padding: '0.45rem', borderRadius: '8px', border: `2px solid ${active ? '#c084fc' : '#3f3f6e'}`, background: active ? 'rgba(192,132,252,0.15)' : 'rgba(15,23,42,0.6)', color: '#f3f1ff', cursor: 'pointer', fontFamily: 'inherit' }}
+                      >
+                        <img src={sprite.sprite} alt={sprite.name} onError={fallbackSprite} style={{ width: '56px', height: '56px', imageRendering: 'pixelated' }} />
+                        <span style={{ display: 'block', fontSize: '0.68rem', marginTop: '2px' }}>{sprite.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+
+              <section className="profile-section">
+                <h3 style={{ margin: '0 0 0.5rem', color: '#4d9bff' }}>🎨 {t('profile.themes')}</h3>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                  {THEMES.filter(theme => metaProgression.ownedThemes.includes(theme.id)).map(theme => {
+                    const active = metaProgression.activeTheme === theme.id
+                    return (
+                      <button key={theme.id} type="button" onClick={() => setTheme(theme.id)} style={{ padding: '6px 10px', borderRadius: '8px', border: `2px solid ${active ? '#ffcb05' : '#475569'}`, background: theme.colors.bg, color: theme.colors.text, cursor: 'pointer', fontSize: '0.72rem', fontWeight: 'bold', fontFamily: 'inherit' }}>
+                        {themeName(theme.id)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+
+              <section className="profile-section">
+                <h3 style={{ margin: '0 0 0.5rem', color: '#22d3ee' }}>🖼️ {t('profile.backgrounds')}</h3>
+                <div className="profile-bg-grid">
+                  {BACKGROUNDS.filter(bg => metaProgression.ownedBackgrounds.includes(bg.id)).map(bg => {
+                    const active = metaProgression.activeBackground === bg.id
+                    return (
+                      <button key={bg.id} type="button" onClick={() => setBackground(bg.id)} style={{ padding: '0.4rem', borderRadius: '8px', border: `2px solid ${active ? '#22d3ee' : '#3f3f6e'}`, background: 'rgba(15,23,42,0.6)', color: '#f3f1ff', cursor: 'pointer', fontFamily: 'inherit' }}>
+                        <div style={{ height: '44px', borderRadius: '5px', overflow: 'hidden', marginBottom: '0.3rem', border: '1px solid rgba(255,255,255,0.1)' }}>
+                          {bg.id === 'none' ? (
+                            <div style={{ width: '100%', height: '100%', background: bg.preview, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{bg.icon}</div>
+                          ) : (
+                            <BackgroundPreview backgroundId={bg.id} height={44} lowPower={lowPerformance || noHardwareAcceleration} reduced={accessibility.reduceAnimations} />
+                          )}
+                        </div>
+                        <span style={{ display: 'block', fontSize: '0.68rem', textAlign: 'center' }}>{bgName(bg.id)}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+
+              <section className="profile-section">
+                <h3 style={{ margin: '0 0 0.5rem', color: '#ffcb05' }}>✨ {t('profile.aesthetics')}</h3>
+                {metaProgression.permanentlyUnlockedItems.includes('gameboy') ? (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.8rem', color: '#d9d6f2' }}>
+                    <input
+                      type="checkbox"
+                      checked={metaProgression.gameboyMode}
+                      onChange={(e) => {
+                        playClick()
+                        const updated = { ...metaProgression, gameboyMode: e.target.checked }
+                        setMetaProgression(updated)
+                        localStorage.setItem('pokerand_meta', JSON.stringify(updated))
+                      }}
+                      style={{ width: '16px', height: '16px', accentColor: '#8bac0f', cursor: 'pointer' }}
+                    />
+                    🕹️ {t('profile.gameboy')}
+                  </label>
+                ) : (
+                  <p style={{ margin: 0, color: '#7d7ab5', fontSize: '0.78rem' }}>{t('profile.noRedesign')}</p>
+                )}
+              </section>
+            </div>
+
+            <div style={{ padding: '0.8rem 1.1rem 1rem', borderTop: '1px solid rgba(63,63,110,0.7)', textAlign: 'center', flexShrink: 0 }}>
+              <button className="cta" type="button" onClick={() => setShowProfile(false)} style={{ width: '100%', background: '#c084fc', color: '#1a1033' }}>{t('common.close')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Historial de versiones */}
       {showChangelog && (() => {
         const entries = getChangelog()
@@ -17770,6 +17955,7 @@ function MainApp() {
                 { id: 'meta-themes', icon: '🎨', label: t('shop.themes') },
                 { id: 'meta-redesigns', icon: '🕹️', label: language === 'en' ? 'Redesigns' : 'Rediseños' },
                 { id: 'meta-backgrounds', icon: '🖼️', label: t('shop.backgrounds') },
+                { id: 'meta-trainers', icon: '🧑‍🎤', label: t('shop.trainers') },
                 { id: 'meta-consumables', icon: '🧪', label: t('shop.consumables') },
                 { id: 'meta-treasures', icon: '💰', label: t('shop.treasures') },
                 { id: 'meta-berries', icon: '🫐', label: t('shop.berries') },
@@ -17932,6 +18118,29 @@ function MainApp() {
                         disabled={metaProgression.pokeCoins < bg.price}
                         style={{ marginTop: '0.3rem', fontSize: '0.75rem', padding: '4px 12px', background: metaProgression.pokeCoins >= bg.price ? '#22d3ee' : '#475569', color: '#000' }}>
                         🪙 {bg.price}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+
+            <h3 id="meta-trainers" style={{ color: '#c084fc', marginBottom: '0.5rem', scrollMarginTop: '60px' }}>🧑‍🎤 {t('shop.trainers')}</h3>
+            <p style={{ color: '#7d7ab5', fontSize: '0.8rem', marginBottom: '0.75rem' }}>{t('shop.trainersDesc')}</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
+              {META_SHOP_ITEMS.filter(item => item.category === 'trainer' && metaShopItemMatches(item, metaShopSearch.trim().toLowerCase())).sort((a, b) => a.price - b.price).map(item => {
+                const trainerId = item.id.replace('trainer_', '')
+                const owned = (metaProgression.ownedTrainerSprites ?? []).includes(trainerId)
+                return (
+                  <div key={item.id} style={{ background: 'rgba(30,41,59,0.6)', border: `2px solid ${owned ? '#37d16b' : '#3f3f6e'}`, borderRadius: '8px', padding: '0.75rem', textAlign: 'center' }}>
+                    {item.spriteUrl && <img src={item.spriteUrl} alt={item.name} onError={fallbackSprite} style={{ width: '64px', height: '64px', imageRendering: 'pixelated' }} />}
+                    <div style={{ color: '#f3f1ff', fontWeight: 'bold', fontSize: '0.85rem', marginTop: '0.25rem' }}>{item.name}</div>
+                    <div style={{ color: '#9b98cf', fontSize: '0.72rem', marginBottom: '0.5rem' }}>{language === 'en' ? 'Trainer sprite' : item.desc}</div>
+                    {owned ? (
+                      <div style={{ color: '#37d16b', fontSize: '0.78rem', fontWeight: 'bold' }}>{t('shop.unlocked')} · {t('profile.button')}</div>
+                    ) : (
+                      <button className="cta" type="button" onClick={() => buyMetaItem(item)} disabled={metaProgression.pokeCoins < item.price} style={{ fontSize: '0.78rem', padding: '5px 14px', background: metaProgression.pokeCoins >= item.price ? '#c084fc' : '#475569', color: '#1a1033' }}>
+                        🪙 {item.price}
                       </button>
                     )}
                   </div>

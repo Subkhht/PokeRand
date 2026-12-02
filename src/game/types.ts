@@ -234,6 +234,8 @@ export interface MetaProgression {
   activeTheme: string
   ownedBackgrounds: string[]
   activeBackground: string
+  ownedTrainerSprites: string[]
+  activeTrainerSprite: string
   ownedMusic: string[]
   activeMenuMusic: string
   activeBattleMusic: string

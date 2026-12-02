@@ -439,6 +439,60 @@ export async function fetchPokemonDetails(id: number): Promise<PokemonDetails> {
     ]
   }
 
+  // Familia Cyndaquil: en este juego Quilava evoluciona por nivel (36) un 70%
+  // a Typhlosion y un 30% a Typhlosion de Hisui. La línea muestra ambas formas
+  // como ramas alternativas, sea cual sea el miembro visto.
+  const CYNDAQUIL_FAMILY = new Set([155, 156, 157, 10233])
+  if (CYNDAQUIL_FAMILY.has(dataPokemon.id)) {
+    const spriteFor = (id: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`
+    evolutions = [
+      { id: 155, name: 'cyndaquil', sprite: spriteFor(155), level: null, trigger: 'level-up', item: null },
+      { id: 156, name: 'quilava', sprite: spriteFor(156), level: 14, trigger: 'level-up', item: null },
+      { id: 157, name: 'typhlosion', sprite: spriteFor(157), level: 36, trigger: 'level-up', item: null, chance: 70 },
+      { id: 10233, name: 'typhlosion-hisui', sprite: spriteFor(10233), level: 36, trigger: 'level-up', item: null, chance: 30, branch: true },
+    ]
+  }
+
+  // Familia Rowlet: en este juego Dartrix evoluciona por nivel (34) un 70% a
+  // Decidueye y un 30% a Decidueye de Hisui. La línea muestra ambas formas
+  // como ramas alternativas, sea cual sea el miembro visto.
+  const ROWLET_FAMILY = new Set([722, 723, 724, 10244])
+  if (ROWLET_FAMILY.has(dataPokemon.id)) {
+    const spriteFor = (id: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`
+    evolutions = [
+      { id: 722, name: 'rowlet', sprite: spriteFor(722), level: null, trigger: 'level-up', item: null },
+      { id: 723, name: 'dartrix', sprite: spriteFor(723), level: 17, trigger: 'level-up', item: null },
+      { id: 724, name: 'decidueye', sprite: spriteFor(724), level: 34, trigger: 'level-up', item: null, chance: 70 },
+      { id: 10244, name: 'decidueye-hisui', sprite: spriteFor(10244), level: 34, trigger: 'level-up', item: null, chance: 30, branch: true },
+    ]
+  }
+
+  // Familia Rufflet: en este juego Rufflet evoluciona por nivel (54) un 70% a
+  // Braviary y un 30% a Braviary de Hisui. La línea muestra ambas formas como
+  // ramas alternativas, sea cual sea el miembro visto.
+  const RUFFLET_FAMILY = new Set([627, 628, 10240])
+  if (RUFFLET_FAMILY.has(dataPokemon.id)) {
+    const spriteFor = (id: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`
+    evolutions = [
+      { id: 627, name: 'rufflet', sprite: spriteFor(627), level: null, trigger: 'level-up', item: null },
+      { id: 628, name: 'braviary', sprite: spriteFor(628), level: 54, trigger: 'level-up', item: null, chance: 70 },
+      { id: 10240, name: 'braviary-hisui', sprite: spriteFor(10240), level: 54, trigger: 'level-up', item: null, chance: 30, branch: true },
+    ]
+  }
+
+  // Familia Bergmite: en este juego Bergmite evoluciona por nivel (37) un 70%
+  // a Avalugg y un 30% a Avalugg de Hisui. La línea muestra ambas formas como
+  // ramas alternativas, sea cual sea el miembro visto.
+  const BERGMITE_FAMILY = new Set([712, 713, 10243])
+  if (BERGMITE_FAMILY.has(dataPokemon.id)) {
+    const spriteFor = (id: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`
+    evolutions = [
+      { id: 712, name: 'bergmite', sprite: spriteFor(712), level: null, trigger: 'level-up', item: null },
+      { id: 713, name: 'avalugg', sprite: spriteFor(713), level: 37, trigger: 'level-up', item: null, chance: 70 },
+      { id: 10243, name: 'avalugg-hisui', sprite: spriteFor(10243), level: 37, trigger: 'level-up', item: null, chance: 30, branch: true },
+    ]
+  }
+
   // Nosepass → Probopass: en este juego evoluciona con la Piedra Trueno.
   if (dataPokemon.id === 299 || dataPokemon.id === 476) {
     evolutions = evolutions.map(evo =>
@@ -2380,6 +2434,22 @@ export async function getEvolutionInfo(pokemonId: number): Promise<{ nextName: s
     // Dewott → Samurott: 70% Samurott, 30% Samurott de Hisui (nivel 36).
     if (pokemonId === 502) {
       return { nextName: Math.random() < 0.7 ? 'samurott' : 'samurott-hisui', evolutionLevel: 36, heldItem: null, heldItemEvolutions: [], minAppearLevel: null }
+    }
+    // Bergmite → Avalugg: 70% Avalugg, 30% Avalugg de Hisui (nivel 37).
+    if (pokemonId === 712) {
+      return { nextName: Math.random() < 0.7 ? 'avalugg' : 'avalugg-hisui', evolutionLevel: 37, heldItem: null, heldItemEvolutions: [], minAppearLevel: null }
+    }
+    // Rufflet → Braviary: 70% Braviary, 30% Braviary de Hisui (nivel 54).
+    if (pokemonId === 627) {
+      return { nextName: Math.random() < 0.7 ? 'braviary' : 'braviary-hisui', evolutionLevel: 54, heldItem: null, heldItemEvolutions: [], minAppearLevel: null }
+    }
+    // Dartrix → Decidueye: 70% Decidueye, 30% Decidueye de Hisui (nivel 34).
+    if (pokemonId === 723) {
+      return { nextName: Math.random() < 0.7 ? 'decidueye' : 'decidueye-hisui', evolutionLevel: 34, heldItem: null, heldItemEvolutions: [], minAppearLevel: null }
+    }
+    // Quilava → Typhlosion: 70% Typhlosion, 30% Typhlosion de Hisui (nivel 36).
+    if (pokemonId === 156) {
+      return { nextName: Math.random() < 0.7 ? 'typhlosion' : 'typhlosion-hisui', evolutionLevel: 36, heldItem: null, heldItemEvolutions: [], minAppearLevel: null }
     }
     // Seadra → Kingdra: en este juego evoluciona con la Escama Dragón al nivel
     // 45 (la cadena de PokeAPI lo marca como intercambio a nivel 35).

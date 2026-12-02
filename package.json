@@ -1,11 +1,11 @@
 {
   "name": "pokerand",
   "private": true,
-  "version": "3.4.5",
+  "version": "3.5.0",
   "type": "module",
   "homepage": "https://Subkhht.github.io/PokeRand",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --open",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",

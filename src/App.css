@@ -5977,3 +5977,48 @@ html:not([data-gameboy]) .modal-backdrop {
 .version-badge-blink {
   animation: versionBadgeBlink 1.05s ease-in-out infinite;
 }
+
+
+/* Perfil del jugador */
+@keyframes profilePanelIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.profile-panel {
+  animation: profilePanelIn 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.2rem 0.8rem;
+  border-bottom: 1px solid rgba(63,63,110,0.7);
+  background: linear-gradient(180deg, rgba(192,132,252,0.13), transparent);
+  flex-shrink: 0;
+}
+.profile-body {
+  padding: 1rem 1.2rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.profile-section {
+  padding-bottom: 0.9rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid rgba(63,63,110,0.55);
+}
+.profile-section:last-child {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.profile-trainer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 0.45rem;
+}
+.profile-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.5rem;
+}
