@@ -664,13 +664,13 @@ const DICT: Record<string, Entry> = {
   'restart.title': { es: '¿Volver al inicio?', en: 'Back to start?' },
   'restart.desc': { es: 'Se perderá el progreso actual de la run. ¿Continuar?', en: 'Your current run progress will be lost. Continue?' },
   'restart.confirm': { es: 'Volver al inicio', en: 'Back to start' },
-  'help.version': { es: 'v3.5.0', en: 'v3.5.0' },
+  'help.version': { es: 'v3.5.1', en: 'v3.5.1' },
   'changelog.title': { es: '📜 Historial de versiones', en: '📜 Version history' },
   'changelog.intro': { es: 'La versión más reciente aparece abierta. Pulsa una versión para mostrar u ocultar sus cambios.', en: 'The latest version is expanded. Click a version to show or hide its changes.' },
   'changelog.latest': { es: 'Última', en: 'Latest' },
   'changelog.changes': { es: '{n} cambios', en: '{n} changes' },
   'changelog.change': { es: '1 cambio', en: '1 change' },
-  'changelog.button': { es: 'Ver cambios v3.5.0', en: 'See changes v3.5.0' },
+  'changelog.button': { es: 'Ver cambios v3.5.1', en: 'See changes v3.5.1' },
   'help.title': { es: '¿Cómo se juega?', en: 'How to play?' },
   'help.close': { es: 'Entendido', en: 'Got it' },
   'help.intro': { es: 'PokeRand es un roguelite de Pokémon: cada partida genera una ruta única de nodos. Avanza, combate, captura, evoluciona y derrota a los jefes para completar la generación.', en: 'PokeRand is a Pokémon roguelite: each run generates a unique path of nodes. Advance, battle, catch, evolve and defeat the bosses to complete the generation.' },
@@ -2057,6 +2057,12 @@ export function metaItemDesc(id: string): string {
 
 // --- Historial de versiones (agrupado por versión) ---
 const CHANGELOG: Array<{ version: string; items: { es: string; en: string }[] }> = [
+  {
+    version: 'v3.5.1',
+    items: [
+      { es: '🧑‍🎤 Ampliada la colección de sprites de entrenador con líderes de gimnasio, campeones y villanos de varias regiones.', en: '🧑‍🎤 Expanded the trainer sprite collection with gym leaders, champions and villains from several regions.' },
+    ],
+  },
   {
     version: 'v3.5.0',
     items: [
